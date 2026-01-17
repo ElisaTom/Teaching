@@ -1,55 +1,356 @@
-<p>import React, { useState, useEffect } from 'react'; import { Check, X, RefreshCw, FileText, Settings, AlertCircle } from 'lucide-react'; // --- DATASET (55 Verbi Fondamentali) --- const VERBS_DATA = [ { inf: 'be', past: 'was/were', part: 'been', trans: 'essere' }, { inf: 'become', past: 'became', part: 'become', trans: 'diventare' }, { inf: 'begin', past: 'began', part: 'begun', trans: 'cominciare' }, { inf: 'break', past: 'broke', part: 'broken', trans: 'rompere' }, { inf: 'bring', past: 'brought', part: 'brought', trans: 'portare' }, { inf: 'build', past: 'built', part: 'built', trans: 'costruire' }, { inf: 'buy', past: 'bought', part: 'bought', trans: 'comprare' }, { inf: 'can', past: 'could', part: 'been able', trans: 'potere' }, { inf: 'catch', past: 'caught', part: 'caught', trans: 'afferrare' }, { inf: 'choose', past: 'chose', part: 'chosen', trans: 'scegliere' }, { inf: 'come', past: 'came', part: 'come', trans: 'venire' }, { inf: 'cost', past: 'cost', part: 'cost', trans: 'costare' }, { inf: 'cut', past: 'cut', part: 'cut', trans: 'tagliare' }, { inf: 'do', past: 'did', part: 'done', trans: 'fare' }, { inf: 'drink', past: 'drank', part: 'drunk', trans: 'bere' }, { inf: 'drive', past: 'drove', part: 'driven', trans: 'guidare' }, { inf: 'eat', past: 'ate', part: 'eaten', trans: 'mangiare' }, { inf: 'fall', past: 'fell', part: 'fallen', trans: 'cadere' }, { inf: 'feel', past: 'felt', part: 'felt', trans: 'sentire' }, { inf: 'find', past: 'found', part: 'found', trans: 'trovare' }, { inf: 'fly', past: 'flew', part: 'flown', trans: 'volare' }, { inf: 'forget', past: 'forgot', part: 'forgotten', trans: 'dimenticare' }, { inf: 'get', past: 'got', part: 'got', trans: 'ottenere' }, { inf: 'give', past: 'gave', part: 'given', trans: 'dare' }, { inf: 'go', past: 'went', part: 'gone', trans: 'andare' }, { inf: 'have', past: 'had', part: 'had', trans: 'avere' }, { inf: 'hear', past: 'heard', part: 'heard', trans: 'udire' }, { inf: 'keep', past: 'kept', part: 'kept', trans: 'tenere' }, { inf: 'know', past: 'knew', part: 'known', trans: 'sapere' }, { inf: 'leave', past: 'left', part: 'left', trans: 'lasciare' }, { inf: 'lose', past: 'lost', part: 'lost', trans: 'perdere' }, { inf: 'make', past: 'made', part: 'made', trans: 'fare/costruire' }, { inf: 'meet', past: 'met', part: 'met', trans: 'incontrare' }, { inf: 'pay', past: 'paid', part: 'paid', trans: 'pagare' }, { inf: 'put', past: 'put', part: 'put', trans: 'mettere' }, { inf: 'read', past: 'read', part: 'read', trans: 'leggere' }, { inf: 'run', past: 'ran', part: 'run', trans: 'correre' }, { inf: 'say', past: 'said', part: 'said', trans: 'dire' }, { inf: 'see', past: 'saw', part: 'seen', trans: 'vedere' }, { inf: 'sell', past: 'sold', part: 'sold', trans: 'vendere' }, { inf: 'send', past: 'sent', part: 'sent', trans: 'inviare' }, { inf: 'sit', past: 'sat', part: 'sat', trans: 'sedersi' }, { inf: 'sleep', past: 'slept', part: 'slept', trans: 'dormire' }, { inf: 'speak', past: 'spoke', part: 'spoken', trans: 'parlare' }, { inf: 'spend', past: 'spent', part: 'spent', trans: 'spendere' }, { inf: 'swim', past: 'swam', part: 'swum', trans: 'nuotare' }, { inf: 'take', past: 'took', part: 'taken', trans: 'prendere' }, { inf: 'teach', past: 'taught', part: 'taught', trans: 'insegnare' }, { inf: 'tell', past: 'told', part: 'told', trans: 'raccontare' }, { inf: 'think', past: 'thought', part: 'thought', trans: 'pensare' }, { inf: 'understand', past: 'understood', part: 'understood', trans: 'capire' }, { inf: 'wake', past: 'woke', part: 'woken', trans: 'svegliarsi' }, { inf: 'wear', past: 'wore', part: 'worn', trans: 'indossare' }, { inf: 'win', past: 'won', part: 'won', trans: 'vincere' }, { inf: 'write', past: 'wrote', part: 'written', trans: 'scrivere' } ]; // --- UTILS --- const normalize = (str) =&gt; str ? str.trim().toLowerCase() : ''; const checkField = (input, answer) =&gt; { const normInput = normalize(input); const normAnswer = normalize(answer); if (!normInput) return false; if (normAnswer.includes('/')) { const parts = normAnswer.split('/'); return normInput === normAnswer || parts.includes(normInput) || normInput === parts.join(' ') || normInput === parts.join(' e '); } return normInput === normAnswer; }; const getRandomTest = (count) =&gt; { // Se count &egrave; "all" o maggiore del dataset, usa tutto il dataset const effectiveCount = count === 'all' || count &gt; VERBS_DATA.length ? VERBS_DATA.length : count; // Shuffle array const shuffled = [...VERBS_DATA].sort(() =&gt; 0.5 - Math.random()); const selected = shuffled.slice(0, effectiveCount); return selected.map(verb =&gt; { // Pick one field to reveal const fields = ['inf', 'past', 'part', 'trans']; const revealedField = fields[Math.floor(Math.random() * fields.length)]; return { verb, revealedField, inputs: { inf: '', past: '', part: '', trans: '' }, // User inputs isCorrect: { inf: null, past: null, part: null, trans: null } // Correction status }; }); }; export default function App() { const [testRows, setTestRows] = useState([]); const [isSubmitted, setIsSubmitted] = useState(false); const [score, setScore] = useState({ correct: 0, total: 0 }); const [configCount, setConfigCount] = useState(10); // Default 10 // Init test on load useEffect(() =&gt; { startNewTest(10); }, []); const startNewTest = (count = configCount) =&gt; { setConfigCount(count); // Update setting setTestRows(getRandomTest(count)); setIsSubmitted(false); setScore({ correct: 0, total: 0 }); window.scrollTo({ top: 0, behavior: 'smooth' }); }; const handleInputChange = (rowIndex, field, value) =&gt; { if (isSubmitted) return; // Freeze inputs after submit setTestRows(prev =&gt; { const newRows = [...prev]; newRows[rowIndex] = { ...newRows[rowIndex], inputs: { ...newRows[rowIndex].inputs, [field]: value } }; return newRows; }); }; const handleSubmit = () =&gt; { let totalFields = 0; let correctFields = 0; const gradedRows = testRows.map(row =&gt; { const newIsCorrect = {}; ['inf', 'past', 'part', 'trans'].forEach(field =&gt; { if (field === row.revealedField) return; // Skip revealed fields totalFields++; const isCorrect = checkField(row.inputs[field], row.verb[field]); newIsCorrect[field] = isCorrect; if (isCorrect) correctFields++; }); return { ...row, isCorrect: newIsCorrect }; }); setTestRows(gradedRows); setScore({ correct: correctFields, total: totalFields }); setIsSubmitted(true); window.scrollTo({ top: 0, behavior: 'smooth' }); }; // UI Components return (</p>
-<div>
-<div>{/* Header &amp; Controls */}
-<div>
-<div>
-<div>
-<h1>Verifica Verbi</h1>
-<p>{isSubmitted ? 'Risultati disponibili.' : 'Compila il foglio. Nessun aiuto.'}</p>
-</div>
-{/* Score Display (Only shown after submit) */} {isSubmitted &amp;&amp; (
-<div>
-<div>
-<div>Voto</div>
-<div>{score.correct}/{score.total}</div>
-</div>
-<div>&nbsp;</div>
-<div>{Math.round((score.correct / score.total) * 100)}%</div>
-</div>
-)}</div>
-{/* Configuration Controls */}
-<div>
-<div>Lunghezza Test:
-<div>{[10, 20, 30, 'all'].map((opt) =&gt; ( <button> startNewTest(opt)} className={`px-4 py-1.5 text-sm font-bold rounded-md transition-all ${ configCount === opt ? 'bg-white text-blue-600 shadow-sm' : 'text-slate-500 hover:text-slate-700 hover:bg-slate-200' }`} &gt; {opt === 'all' ? 'Tutti (55)' : opt} </button> ))}</div>
-Cliccando si resetta il test.</div>
-</div>
-</div>
-{/* Test Grid */}
-<div>{/* Table Header */}
-<div>
-<div>Infinito</div>
-<div>Past Simple</div>
-<div>Past Participle</div>
-<div>Traduzione</div>
-</div>
-<div>{testRows.map((row, index) =&gt; (
-<div>{['inf', 'past', 'part', 'trans'].map((field, i) =&gt; { const isRevealed = row.revealedField === field; const isCorrect = row.isCorrect[field]; const value = isRevealed ? row.verb[field] : row.inputs[field]; // Styles let bgClass = "bg-white"; let borderClass = "border-transparent group-hover:border-slate-200"; let textClass = "text-slate-800"; let inputStateClass = "focus:bg-blue-50/50 focus:border-blue-500"; if (isRevealed) { bgClass = "bg-slate-50 md:bg-transparent"; textClass = "text-slate-500 font-bold select-none"; borderClass = "border-transparent"; } else if (isSubmitted) { inputStateClass = ""; // Remove focus styles if (isCorrect) { bgClass = "bg-green-50/50"; textClass = "text-green-700 font-bold"; } else { bgClass = "bg-red-50/50"; textClass = "text-red-700 line-through decoration-red-400/50"; } } return (
-<div>{/* Mobile Label */} {field === 'inf' ? 'Infinito' : field === 'past' ? 'Past Simple' : field === 'part' ? 'Past Participle' : 'Traduzione'} {isRevealed ? (
-<div>{value}</div>
-) : (
-<div><input type="text" value="{value}" /> handleInputChange(index, field, e.target.value)} disabled={isSubmitted} className={`w-full bg-transparent outline-none transition-all font-medium placeholder:text-slate-300 ${textClass} ${inputStateClass} border-b ${isSubmitted ? 'border-transparent' : 'border-slate-200 focus:border-blue-500'}`} placeholder="scrivi qui..." /&gt; {/* Icons for correction */} {isSubmitted &amp;&amp; (
-<div>{isCorrect ? ( ) : ( )}</div>
-)}</div>
-)} {/* Correction Text under input */} {isSubmitted &amp;&amp; !isRevealed &amp;&amp; !isCorrect &amp;&amp; (
-<div>{row.verb[field]}</div>
-)}</div>
-); })}</div>
-))}</div>
-</div>
-{/* Footer Actions */}
-<div>
-<div>{!isSubmitted ? ( <button> Consegna Verifica ({testRows.length} verbi) </button> ) : ( <button> startNewTest(configCount)} className="bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-8 rounded-full shadow-lg hover:shadow-blue-600/30 transition-all transform hover:-translate-y-1 active:scale-95 flex items-center gap-2 animate-pulse-slow border border-blue-400" &gt; Nuova Verifica ({configCount}) </button> )}</div>
-</div>
-</div>
-</div>
-<p>); }</p>
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Test Verbi Irregolari</title>
+    
+    <!-- Carichiamo Tailwind CSS per lo stile (Versione CDN) -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Carichiamo React e ReactDOM (Il motore) -->
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    
+    <!-- Carichiamo Babel per tradurre il codice React nel browser -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+    <style>
+        /* Animazioni custom */
+        @keyframes pulse-slow {
+            0%, 100% { opacity: 1; }
+            50% { opacity: .85; }
+        }
+        .animate-pulse-slow {
+            animation: pulse-slow 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-900">
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect } = React;
+
+        // --- ICONE SVG (Inline per evitare dipendenze esterne) ---
+        const Check = ({ className }) => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><polyline points="20 6 9 17 4 12"/></svg>;
+        const X = ({ className }) => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>;
+        const RefreshCw = ({ className }) => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M21 2v6h-6"/><path d="M3 12a9 9 0 0 1 15-6.7L21 8"/><path d="M3 22v-6h6"/><path d="M21 12a9 9 0 0 1-15 6.7L3 16"/></svg>;
+        const FileText = ({ className }) => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>;
+        const Settings = ({ className }) => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.09a2 2 0 0 1-1-1.74v-.47a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.39a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>;
+
+        // --- DATASET ---
+        const VERBS_DATA = [
+            { inf: 'be', past: 'was/were', part: 'been', trans: 'essere' },
+            { inf: 'become', past: 'became', part: 'become', trans: 'diventare' },
+            { inf: 'begin', past: 'began', part: 'begun', trans: 'cominciare' },
+            { inf: 'break', past: 'broke', part: 'broken', trans: 'rompere' },
+            { inf: 'bring', past: 'brought', part: 'brought', trans: 'portare' },
+            { inf: 'build', past: 'built', part: 'built', trans: 'costruire' },
+            { inf: 'buy', past: 'bought', part: 'bought', trans: 'comprare' },
+            { inf: 'can', past: 'could', part: 'been able', trans: 'potere' },
+            { inf: 'catch', past: 'caught', part: 'caught', trans: 'afferrare' },
+            { inf: 'choose', past: 'chose', part: 'chosen', trans: 'scegliere' },
+            { inf: 'come', past: 'came', part: 'come', trans: 'venire' },
+            { inf: 'cost', past: 'cost', part: 'cost', trans: 'costare' },
+            { inf: 'cut', past: 'cut', part: 'cut', trans: 'tagliare' },
+            { inf: 'do', past: 'did', part: 'done', trans: 'fare' },
+            { inf: 'drink', past: 'drank', part: 'drunk', trans: 'bere' },
+            { inf: 'drive', past: 'drove', part: 'driven', trans: 'guidare' },
+            { inf: 'eat', past: 'ate', part: 'eaten', trans: 'mangiare' },
+            { inf: 'fall', past: 'fell', part: 'fallen', trans: 'cadere' },
+            { inf: 'feel', past: 'felt', part: 'felt', trans: 'sentire' },
+            { inf: 'find', past: 'found', part: 'found', trans: 'trovare' },
+            { inf: 'fly', past: 'flew', part: 'flown', trans: 'volare' },
+            { inf: 'forget', past: 'forgot', part: 'forgotten', trans: 'dimenticare' },
+            { inf: 'get', past: 'got', part: 'got', trans: 'ottenere' },
+            { inf: 'give', past: 'gave', part: 'given', trans: 'dare' },
+            { inf: 'go', past: 'went', part: 'gone', trans: 'andare' },
+            { inf: 'have', past: 'had', part: 'had', trans: 'avere' },
+            { inf: 'hear', past: 'heard', part: 'heard', trans: 'udire' },
+            { inf: 'keep', past: 'kept', part: 'kept', trans: 'tenere' },
+            { inf: 'know', past: 'knew', part: 'known', trans: 'sapere' },
+            { inf: 'leave', past: 'left', part: 'left', trans: 'lasciare' },
+            { inf: 'lose', past: 'lost', part: 'lost', trans: 'perdere' },
+            { inf: 'make', past: 'made', part: 'made', trans: 'fare/costruire' },
+            { inf: 'meet', past: 'met', part: 'met', trans: 'incontrare' },
+            { inf: 'pay', past: 'paid', part: 'paid', trans: 'pagare' },
+            { inf: 'put', past: 'put', part: 'put', trans: 'mettere' },
+            { inf: 'read', past: 'read', part: 'read', trans: 'leggere' },
+            { inf: 'run', past: 'ran', part: 'run', trans: 'correre' },
+            { inf: 'say', past: 'said', part: 'said', trans: 'dire' },
+            { inf: 'see', past: 'saw', part: 'seen', trans: 'vedere' },
+            { inf: 'sell', past: 'sold', part: 'sold', trans: 'vendere' },
+            { inf: 'send', past: 'sent', part: 'sent', trans: 'inviare' },
+            { inf: 'sit', past: 'sat', part: 'sat', trans: 'sedersi' },
+            { inf: 'sleep', past: 'slept', part: 'slept', trans: 'dormire' },
+            { inf: 'speak', past: 'spoke', part: 'spoken', trans: 'parlare' },
+            { inf: 'spend', past: 'spent', part: 'spent', trans: 'spendere' },
+            { inf: 'swim', past: 'swam', part: 'swum', trans: 'nuotare' },
+            { inf: 'take', past: 'took', part: 'taken', trans: 'prendere' },
+            { inf: 'teach', past: 'taught', part: 'taught', trans: 'insegnare' },
+            { inf: 'tell', past: 'told', part: 'told', trans: 'raccontare' },
+            { inf: 'think', past: 'thought', part: 'thought', trans: 'pensare' },
+            { inf: 'understand', past: 'understood', part: 'understood', trans: 'capire' },
+            { inf: 'wake', past: 'woke', part: 'woken', trans: 'svegliarsi' },
+            { inf: 'wear', past: 'wore', part: 'worn', trans: 'indossare' },
+            { inf: 'win', past: 'won', part: 'won', trans: 'vincere' },
+            { inf: 'write', past: 'wrote', part: 'written', trans: 'scrivere' }
+        ];
+
+        // --- UTILS ---
+        const normalize = (str) => str ? str.trim().toLowerCase() : '';
+
+        const checkField = (input, answer) => {
+            const normInput = normalize(input);
+            const normAnswer = normalize(answer);
+            if (!normInput) return false;
+            
+            if (normAnswer.includes('/')) {
+                const parts = normAnswer.split('/');
+                return normInput === normAnswer || parts.includes(normInput) || normInput === parts.join(' ') || normInput === parts.join(' e ');
+            }
+            return normInput === normAnswer;
+        };
+
+        const getRandomTest = (count) => {
+            const effectiveCount = count === 'all' || count > VERBS_DATA.length ? VERBS_DATA.length : count;
+            const shuffled = [...VERBS_DATA].sort(() => 0.5 - Math.random());
+            const selected = shuffled.slice(0, effectiveCount);
+            
+            return selected.map(verb => {
+                const fields = ['inf', 'past', 'part', 'trans'];
+                const revealedField = fields[Math.floor(Math.random() * fields.length)];
+                return {
+                    verb,
+                    revealedField,
+                    inputs: { inf: '', past: '', part: '', trans: '' },
+                    isCorrect: { inf: null, past: null, part: null, trans: null }
+                };
+            });
+        };
+
+        // --- MAIN APP COMPONENT ---
+        function App() {
+            const [testRows, setTestRows] = useState([]);
+            const [isSubmitted, setIsSubmitted] = useState(false);
+            const [score, setScore] = useState({ correct: 0, total: 0 });
+            const [configCount, setConfigCount] = useState(10);
+
+            useEffect(() => {
+                startNewTest(10);
+            }, []);
+
+            const startNewTest = (count = configCount) => {
+                setConfigCount(count);
+                setTestRows(getRandomTest(count));
+                setIsSubmitted(false);
+                setScore({ correct: 0, total: 0 });
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+            };
+
+            const handleInputChange = (rowIndex, field, value) => {
+                if (isSubmitted) return;
+                
+                setTestRows(prev => {
+                    const newRows = [...prev];
+                    newRows[rowIndex] = {
+                        ...newRows[rowIndex],
+                        inputs: {
+                            ...newRows[rowIndex].inputs,
+                            [field]: value
+                        }
+                    };
+                    return newRows;
+                });
+            };
+
+            const handleSubmit = () => {
+                let totalFields = 0;
+                let correctFields = 0;
+                
+                const gradedRows = testRows.map(row => {
+                    const newIsCorrect = {};
+                    ['inf', 'past', 'part', 'trans'].forEach(field => {
+                        if (field === row.revealedField) return;
+                        
+                        totalFields++;
+                        const isCorrect = checkField(row.inputs[field], row.verb[field]);
+                        newIsCorrect[field] = isCorrect;
+                        if (isCorrect) correctFields++;
+                    });
+
+                    return { ...row, isCorrect: newIsCorrect };
+                });
+
+                setTestRows(gradedRows);
+                setScore({ correct: correctFields, total: totalFields });
+                setIsSubmitted(true);
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+            };
+
+            return (
+                <div className="min-h-screen bg-slate-50 font-sans p-2 md:p-8 flex flex-col items-center">
+                    <div className="max-w-5xl w-full">
+                        {/* Header */}
+                        <div className="mb-6 flex flex-col gap-6 bg-white p-6 rounded-xl shadow-sm border border-slate-200">
+                            <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+                                <div>
+                                    <h1 className="text-2xl font-black text-slate-800 flex items-center gap-2">
+                                        <FileText className="w-6 h-6 text-blue-600" />
+                                        Verifica Verbi
+                                    </h1>
+                                    <p className="text-slate-500 text-sm mt-1 font-medium">
+                                        {isSubmitted ? 'Risultati disponibili.' : 'Compila il foglio. Nessun aiuto.'}
+                                    </p>
+                                </div>
+
+                                {isSubmitted && (
+                                    <div className="flex items-center gap-4 bg-slate-100 px-5 py-2 rounded-lg border border-slate-200">
+                                        <div className="text-right">
+                                            <div className="text-xs text-slate-500 uppercase font-bold tracking-wider">Voto</div>
+                                            <div className={`text-2xl font-black ${score.correct === score.total ? 'text-green-600' : 'text-slate-800'}`}>
+                                                {score.correct}/{score.total}
+                                            </div>
+                                        </div>
+                                        <div className="h-8 w-px bg-slate-300 mx-1"></div>
+                                        <div className="text-xl font-bold text-blue-600">
+                                            {Math.round((score.correct / score.total) * 100)}%
+                                        </div>
+                                    </div>
+                                )}
+                            </div>
+
+                            {/* Controls */}
+                            <div className="pt-4 border-t border-slate-100">
+                                <div className="flex flex-col sm:flex-row items-center gap-3">
+                                    <span className="text-xs font-bold text-slate-400 uppercase tracking-wider flex items-center gap-2">
+                                        <Settings className="w-3 h-3" /> Lunghezza Test:
+                                    </span>
+                                    <div className="flex p-1 bg-slate-100 rounded-lg">
+                                        {[10, 20, 30, 'all'].map((opt) => (
+                                            <button
+                                                key={opt}
+                                                onClick={() => startNewTest(opt)}
+                                                className={`px-4 py-1.5 text-sm font-bold rounded-md transition-all ${
+                                                    configCount === opt 
+                                                        ? 'bg-white text-blue-600 shadow-sm' 
+                                                        : 'text-slate-500 hover:text-slate-700 hover:bg-slate-200'
+                                                }`}
+                                            >
+                                                {opt === 'all' ? 'Tutti (55)' : opt}
+                                            </button>
+                                        ))}
+                                    </div>
+                                    <span className="text-xs text-slate-400 ml-auto hidden sm:block">
+                                        Cliccando si resetta il test.
+                                    </span>
+                                </div>
+                            </div>
+                        </div>
+
+                        {/* Grid */}
+                        <div className="bg-white rounded-xl shadow-xl border border-slate-200 overflow-hidden mb-12">
+                            <div className="hidden md:grid grid-cols-4 bg-slate-900 text-white font-bold text-sm uppercase tracking-wider sticky top-0 z-10">
+                                <div className="p-4 border-r border-slate-700/50">Infinito</div>
+                                <div className="p-4 border-r border-slate-700/50">Past Simple</div>
+                                <div className="p-4 border-r border-slate-700/50">Past Participle</div>
+                                <div className="p-4">Traduzione</div>
+                            </div>
+
+                            <div className="divide-y divide-slate-100">
+                                {testRows.map((row, index) => (
+                                    <div key={index} className="grid grid-cols-1 md:grid-cols-4 gap-0 hover:bg-slate-50 transition-colors group">
+                                        {['inf', 'past', 'part', 'trans'].map((field) => {
+                                            const isRevealed = row.revealedField === field;
+                                            const isCorrect = row.isCorrect[field];
+                                            const value = isRevealed ? row.verb[field] : row.inputs[field];
+                                            
+                                            let bgClass = "bg-white";
+                                            let borderClass = "border-transparent group-hover:border-slate-200";
+                                            let textClass = "text-slate-800";
+                                            let inputStateClass = "focus:bg-blue-50/50 focus:border-blue-500";
+                                            
+                                            if (isRevealed) {
+                                                bgClass = "bg-slate-50 md:bg-transparent";
+                                                textClass = "text-slate-500 font-bold select-none";
+                                                borderClass = "border-transparent";
+                                            } else if (isSubmitted) {
+                                                inputStateClass = "";
+                                                if (isCorrect) {
+                                                    bgClass = "bg-green-50/50";
+                                                    textClass = "text-green-700 font-bold";
+                                                } else {
+                                                    bgClass = "bg-red-50/50";
+                                                    textClass = "text-red-700 line-through decoration-red-400/50";
+                                                }
+                                            }
+
+                                            return (
+                                                <div key={field} className={`relative p-3 md:p-4 flex flex-col md:border-r md:last:border-r-0 border-slate-100 ${bgClass}`}>
+                                                    <span className="md:hidden text-[10px] font-bold text-slate-400 uppercase mb-1">
+                                                        {field === 'inf' ? 'Infinito' : field === 'past' ? 'Past Simple' : field === 'part' ? 'Past Participle' : 'Traduzione'}
+                                                    </span>
+                                                    
+                                                    {isRevealed ? (
+                                                        <div className={`w-full py-1 ${textClass} flex items-center`}>{value}</div>
+                                                    ) : (
+                                                        <div className="relative w-full">
+                                                            <input
+                                                                type="text"
+                                                                value={value}
+                                                                onChange={(e) => handleInputChange(index, field, e.target.value)}
+                                                                disabled={isSubmitted}
+                                                                className={`w-full bg-transparent outline-none transition-all font-medium placeholder:text-slate-300 ${textClass} ${inputStateClass} border-b ${isSubmitted ? 'border-transparent' : 'border-slate-200 focus:border-blue-500'}`}
+                                                                placeholder="scrivi qui..."
+                                                            />
+                                                            {isSubmitted && (
+                                                                <div className="absolute right-0 top-1/2 -translate-y-1/2 pointer-events-none">
+                                                                    {isCorrect ? <Check className="w-4 h-4 text-green-500" /> : <X className="w-4 h-4 text-red-400" />}
+                                                                </div>
+                                                            )}
+                                                        </div>
+                                                    )}
+                                                    {isSubmitted && !isRevealed && !isCorrect && (
+                                                        <div className="mt-1 text-xs font-bold text-red-500">{row.verb[field]}</div>
+                                                    )}
+                                                </div>
+                                            );
+                                        })}
+                                    </div>
+                                ))}
+                            </div>
+                        </div>
+
+                        {/* Floating Footer */}
+                        <div className="fixed bottom-6 left-0 right-0 flex justify-center px-4 pointer-events-none z-50">
+                            <div className="pointer-events-auto shadow-2xl rounded-full">
+                                {!isSubmitted ? (
+                                    <button
+                                        onClick={handleSubmit}
+                                        className="bg-slate-900 hover:bg-slate-800 text-white font-bold py-3 px-8 rounded-full shadow-lg transition-all transform hover:-translate-y-1 active:scale-95 flex items-center gap-2 border border-slate-700"
+                                    >
+                                        <Check className="w-5 h-5" />
+                                        Consegna Verifica ({testRows.length} verbi)
+                                    </button>
+                                ) : (
+                                    <button
+                                        onClick={() => startNewTest(configCount)}
+                                        className="bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-8 rounded-full shadow-lg transition-all transform hover:-translate-y-1 active:scale-95 flex items-center gap-2 animate-pulse-slow border border-blue-400"
+                                    >
+                                        <RefreshCw className="w-5 h-5" />
+                                        Nuova Verifica ({configCount})
+                                    </button>
+                                )}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            );
+        }
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
