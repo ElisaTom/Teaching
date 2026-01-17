@@ -1,0 +1,55 @@
+<p>import React, { useState, useEffect } from 'react'; import { Check, X, RefreshCw, FileText, Settings, AlertCircle } from 'lucide-react'; // --- DATASET (55 Verbi Fondamentali) --- const VERBS_DATA = [ { inf: 'be', past: 'was/were', part: 'been', trans: 'essere' }, { inf: 'become', past: 'became', part: 'become', trans: 'diventare' }, { inf: 'begin', past: 'began', part: 'begun', trans: 'cominciare' }, { inf: 'break', past: 'broke', part: 'broken', trans: 'rompere' }, { inf: 'bring', past: 'brought', part: 'brought', trans: 'portare' }, { inf: 'build', past: 'built', part: 'built', trans: 'costruire' }, { inf: 'buy', past: 'bought', part: 'bought', trans: 'comprare' }, { inf: 'can', past: 'could', part: 'been able', trans: 'potere' }, { inf: 'catch', past: 'caught', part: 'caught', trans: 'afferrare' }, { inf: 'choose', past: 'chose', part: 'chosen', trans: 'scegliere' }, { inf: 'come', past: 'came', part: 'come', trans: 'venire' }, { inf: 'cost', past: 'cost', part: 'cost', trans: 'costare' }, { inf: 'cut', past: 'cut', part: 'cut', trans: 'tagliare' }, { inf: 'do', past: 'did', part: 'done', trans: 'fare' }, { inf: 'drink', past: 'drank', part: 'drunk', trans: 'bere' }, { inf: 'drive', past: 'drove', part: 'driven', trans: 'guidare' }, { inf: 'eat', past: 'ate', part: 'eaten', trans: 'mangiare' }, { inf: 'fall', past: 'fell', part: 'fallen', trans: 'cadere' }, { inf: 'feel', past: 'felt', part: 'felt', trans: 'sentire' }, { inf: 'find', past: 'found', part: 'found', trans: 'trovare' }, { inf: 'fly', past: 'flew', part: 'flown', trans: 'volare' }, { inf: 'forget', past: 'forgot', part: 'forgotten', trans: 'dimenticare' }, { inf: 'get', past: 'got', part: 'got', trans: 'ottenere' }, { inf: 'give', past: 'gave', part: 'given', trans: 'dare' }, { inf: 'go', past: 'went', part: 'gone', trans: 'andare' }, { inf: 'have', past: 'had', part: 'had', trans: 'avere' }, { inf: 'hear', past: 'heard', part: 'heard', trans: 'udire' }, { inf: 'keep', past: 'kept', part: 'kept', trans: 'tenere' }, { inf: 'know', past: 'knew', part: 'known', trans: 'sapere' }, { inf: 'leave', past: 'left', part: 'left', trans: 'lasciare' }, { inf: 'lose', past: 'lost', part: 'lost', trans: 'perdere' }, { inf: 'make', past: 'made', part: 'made', trans: 'fare/costruire' }, { inf: 'meet', past: 'met', part: 'met', trans: 'incontrare' }, { inf: 'pay', past: 'paid', part: 'paid', trans: 'pagare' }, { inf: 'put', past: 'put', part: 'put', trans: 'mettere' }, { inf: 'read', past: 'read', part: 'read', trans: 'leggere' }, { inf: 'run', past: 'ran', part: 'run', trans: 'correre' }, { inf: 'say', past: 'said', part: 'said', trans: 'dire' }, { inf: 'see', past: 'saw', part: 'seen', trans: 'vedere' }, { inf: 'sell', past: 'sold', part: 'sold', trans: 'vendere' }, { inf: 'send', past: 'sent', part: 'sent', trans: 'inviare' }, { inf: 'sit', past: 'sat', part: 'sat', trans: 'sedersi' }, { inf: 'sleep', past: 'slept', part: 'slept', trans: 'dormire' }, { inf: 'speak', past: 'spoke', part: 'spoken', trans: 'parlare' }, { inf: 'spend', past: 'spent', part: 'spent', trans: 'spendere' }, { inf: 'swim', past: 'swam', part: 'swum', trans: 'nuotare' }, { inf: 'take', past: 'took', part: 'taken', trans: 'prendere' }, { inf: 'teach', past: 'taught', part: 'taught', trans: 'insegnare' }, { inf: 'tell', past: 'told', part: 'told', trans: 'raccontare' }, { inf: 'think', past: 'thought', part: 'thought', trans: 'pensare' }, { inf: 'understand', past: 'understood', part: 'understood', trans: 'capire' }, { inf: 'wake', past: 'woke', part: 'woken', trans: 'svegliarsi' }, { inf: 'wear', past: 'wore', part: 'worn', trans: 'indossare' }, { inf: 'win', past: 'won', part: 'won', trans: 'vincere' }, { inf: 'write', past: 'wrote', part: 'written', trans: 'scrivere' } ]; // --- UTILS --- const normalize = (str) =&gt; str ? str.trim().toLowerCase() : ''; const checkField = (input, answer) =&gt; { const normInput = normalize(input); const normAnswer = normalize(answer); if (!normInput) return false; if (normAnswer.includes('/')) { const parts = normAnswer.split('/'); return normInput === normAnswer || parts.includes(normInput) || normInput === parts.join(' ') || normInput === parts.join(' e '); } return normInput === normAnswer; }; const getRandomTest = (count) =&gt; { // Se count &egrave; "all" o maggiore del dataset, usa tutto il dataset const effectiveCount = count === 'all' || count &gt; VERBS_DATA.length ? VERBS_DATA.length : count; // Shuffle array const shuffled = [...VERBS_DATA].sort(() =&gt; 0.5 - Math.random()); const selected = shuffled.slice(0, effectiveCount); return selected.map(verb =&gt; { // Pick one field to reveal const fields = ['inf', 'past', 'part', 'trans']; const revealedField = fields[Math.floor(Math.random() * fields.length)]; return { verb, revealedField, inputs: { inf: '', past: '', part: '', trans: '' }, // User inputs isCorrect: { inf: null, past: null, part: null, trans: null } // Correction status }; }); }; export default function App() { const [testRows, setTestRows] = useState([]); const [isSubmitted, setIsSubmitted] = useState(false); const [score, setScore] = useState({ correct: 0, total: 0 }); const [configCount, setConfigCount] = useState(10); // Default 10 // Init test on load useEffect(() =&gt; { startNewTest(10); }, []); const startNewTest = (count = configCount) =&gt; { setConfigCount(count); // Update setting setTestRows(getRandomTest(count)); setIsSubmitted(false); setScore({ correct: 0, total: 0 }); window.scrollTo({ top: 0, behavior: 'smooth' }); }; const handleInputChange = (rowIndex, field, value) =&gt; { if (isSubmitted) return; // Freeze inputs after submit setTestRows(prev =&gt; { const newRows = [...prev]; newRows[rowIndex] = { ...newRows[rowIndex], inputs: { ...newRows[rowIndex].inputs, [field]: value } }; return newRows; }); }; const handleSubmit = () =&gt; { let totalFields = 0; let correctFields = 0; const gradedRows = testRows.map(row =&gt; { const newIsCorrect = {}; ['inf', 'past', 'part', 'trans'].forEach(field =&gt; { if (field === row.revealedField) return; // Skip revealed fields totalFields++; const isCorrect = checkField(row.inputs[field], row.verb[field]); newIsCorrect[field] = isCorrect; if (isCorrect) correctFields++; }); return { ...row, isCorrect: newIsCorrect }; }); setTestRows(gradedRows); setScore({ correct: correctFields, total: totalFields }); setIsSubmitted(true); window.scrollTo({ top: 0, behavior: 'smooth' }); }; // UI Components return (</p>
+<div>
+<div>{/* Header &amp; Controls */}
+<div>
+<div>
+<div>
+<h1>Verifica Verbi</h1>
+<p>{isSubmitted ? 'Risultati disponibili.' : 'Compila il foglio. Nessun aiuto.'}</p>
+</div>
+{/* Score Display (Only shown after submit) */} {isSubmitted &amp;&amp; (
+<div>
+<div>
+<div>Voto</div>
+<div>{score.correct}/{score.total}</div>
+</div>
+<div>&nbsp;</div>
+<div>{Math.round((score.correct / score.total) * 100)}%</div>
+</div>
+)}</div>
+{/* Configuration Controls */}
+<div>
+<div>Lunghezza Test:
+<div>{[10, 20, 30, 'all'].map((opt) =&gt; ( <button> startNewTest(opt)} className={`px-4 py-1.5 text-sm font-bold rounded-md transition-all ${ configCount === opt ? 'bg-white text-blue-600 shadow-sm' : 'text-slate-500 hover:text-slate-700 hover:bg-slate-200' }`} &gt; {opt === 'all' ? 'Tutti (55)' : opt} </button> ))}</div>
+Cliccando si resetta il test.</div>
+</div>
+</div>
+{/* Test Grid */}
+<div>{/* Table Header */}
+<div>
+<div>Infinito</div>
+<div>Past Simple</div>
+<div>Past Participle</div>
+<div>Traduzione</div>
+</div>
+<div>{testRows.map((row, index) =&gt; (
+<div>{['inf', 'past', 'part', 'trans'].map((field, i) =&gt; { const isRevealed = row.revealedField === field; const isCorrect = row.isCorrect[field]; const value = isRevealed ? row.verb[field] : row.inputs[field]; // Styles let bgClass = "bg-white"; let borderClass = "border-transparent group-hover:border-slate-200"; let textClass = "text-slate-800"; let inputStateClass = "focus:bg-blue-50/50 focus:border-blue-500"; if (isRevealed) { bgClass = "bg-slate-50 md:bg-transparent"; textClass = "text-slate-500 font-bold select-none"; borderClass = "border-transparent"; } else if (isSubmitted) { inputStateClass = ""; // Remove focus styles if (isCorrect) { bgClass = "bg-green-50/50"; textClass = "text-green-700 font-bold"; } else { bgClass = "bg-red-50/50"; textClass = "text-red-700 line-through decoration-red-400/50"; } } return (
+<div>{/* Mobile Label */} {field === 'inf' ? 'Infinito' : field === 'past' ? 'Past Simple' : field === 'part' ? 'Past Participle' : 'Traduzione'} {isRevealed ? (
+<div>{value}</div>
+) : (
+<div><input type="text" value="{value}" /> handleInputChange(index, field, e.target.value)} disabled={isSubmitted} className={`w-full bg-transparent outline-none transition-all font-medium placeholder:text-slate-300 ${textClass} ${inputStateClass} border-b ${isSubmitted ? 'border-transparent' : 'border-slate-200 focus:border-blue-500'}`} placeholder="scrivi qui..." /&gt; {/* Icons for correction */} {isSubmitted &amp;&amp; (
+<div>{isCorrect ? ( ) : ( )}</div>
+)}</div>
+)} {/* Correction Text under input */} {isSubmitted &amp;&amp; !isRevealed &amp;&amp; !isCorrect &amp;&amp; (
+<div>{row.verb[field]}</div>
+)}</div>
+); })}</div>
+))}</div>
+</div>
+{/* Footer Actions */}
+<div>
+<div>{!isSubmitted ? ( <button> Consegna Verifica ({testRows.length} verbi) </button> ) : ( <button> startNewTest(configCount)} className="bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-8 rounded-full shadow-lg hover:shadow-blue-600/30 transition-all transform hover:-translate-y-1 active:scale-95 flex items-center gap-2 animate-pulse-slow border border-blue-400" &gt; Nuova Verifica ({configCount}) </button> )}</div>
+</div>
+</div>
+</div>
+<p>); }</p>
